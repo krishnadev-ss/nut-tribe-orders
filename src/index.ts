@@ -1,5 +1,5 @@
 import express from 'express';
-import { config } from './config.js';
+import { config, enabled } from './config.js';
 import { logger } from './lib/logger.js';
 import { metaWebhook } from './webhooks/meta.js';
 import { razorpayWebhook } from './webhooks/razorpay.js';
@@ -19,7 +19,7 @@ app.use(
   }),
 );
 
-app.get('/healthz', (_req, res) => res.json({ ok: true, provider: config.MESSAGING_PROVIDER }));
+app.get('/healthz', (_req, res) => res.json({ ok: true, provider: config.MESSAGING_PROVIDER, enabled }));
 app.use('/webhook/meta', metaWebhook);
 app.use('/webhook/razorpay', razorpayWebhook);
 

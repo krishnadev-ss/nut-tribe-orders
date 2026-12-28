@@ -1,10 +1,22 @@
 import Razorpay from 'razorpay';
-import { config } from '../config.js';
+import { config, enabled } from '../config.js';
 
-export const rzp = new Razorpay({
-  key_id: config.RAZORPAY_KEY_ID,
-  key_secret: config.RAZORPAY_KEY_SECRET,
-});
+/**
+ * Lazily constructed: the SDK throws on empty credentials, and we want the
+ * service to boot before the Razorpay account exists.
+ */
+let client: Razorpay | null = null;
+
+export function rzp(): Razorpay {
+  if (!enabled.razorpay) {
+    throw new Error('Razorpay is not configured (RAZORPAY_KEY_ID / KEY_SECRET missing)');
+  }
+  client ??= new Razorpay({
+    key_id: config.RAZORPAY_KEY_ID,
+    key_secret: config.RAZORPAY_KEY_SECRET,
+  });
+  return client;
+}
 
 /**
  * reference_id carries OUR order_id. That is how payment_link.paid gets matched
@@ -18,7 +30,7 @@ export async function createPaymentLink(opts: {
   customerPhone: string;
   description: string;
 }) {
-  return rzp.paymentLink.create({
+  return rzp().paymentLink.create({
     amount: opts.amountPaise,
     currency: 'INR',
     accept_partial: false,

@@ -1,5 +1,5 @@
 import { Router, type Request, type Response } from 'express';
-import { config } from '../config.js';
+import { config, enabled } from '../config.js';
 import { verifyRazorpaySignature } from '../lib/signatures.js';
 import { claimEvent, getOrderByPlink, patchOrder } from '../db/orders.js';
 import { enqueue } from '../queue/index.js';
@@ -9,6 +9,11 @@ import { logger } from '../lib/logger.js';
 export const razorpayWebhook = Router();
 
 razorpayWebhook.post('/', async (req: Request, res: Response) => {
+  if (!enabled.razorpayWebhook) {
+    logger.warn('razorpay webhook hit but RAZORPAY_WEBHOOK_SECRET is unset');
+    return res.status(503).send('razorpay webhook not configured');
+  }
+
   const raw = (req as any).rawBody as Buffer;
 
   if (!verifyRazorpaySignature(raw, req.header('x-razorpay-signature'), config.RAZORPAY_WEBHOOK_SECRET)) {
