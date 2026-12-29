@@ -4,8 +4,10 @@
 # Templates are required for anything outside the 24-hour customer service
 # window - which is every post-payment update. Approval takes a few days.
 #
-# Usage:  ./scripts/create-templates.sh
+# Usage:  ./scripts/create-templates.sh [WABA_ID]
 # Reads META_SYSTEM_USER_TOKEN, WABA_ID and GRAPH_API_VERSION from .env.
+# Pass a WABA id to override the one in .env - useful for submitting against
+# a test WABA before the production number exists.
 
 set -euo pipefail
 cd "$(dirname "$0")/.."
@@ -14,8 +16,12 @@ cd "$(dirname "$0")/.."
 set -a; . ./.env; set +a
 
 : "${META_SYSTEM_USER_TOKEN:?set META_SYSTEM_USER_TOKEN in .env}"
-: "${WABA_ID:?set WABA_ID in .env}"
+WABA_ID="${1:-${WABA_ID:-}}"
+: "${WABA_ID:?set WABA_ID in .env or pass it as the first argument}"
 API="https://graph.facebook.com/${GRAPH_API_VERSION:-v23.0}/${WABA_ID}/message_templates"
+
+echo "Submitting to WABA ${WABA_ID}"
+echo
 
 submit() {
   local name="$1" payload="$2"
