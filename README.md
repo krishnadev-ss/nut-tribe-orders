@@ -89,9 +89,13 @@ is down would never be retried, which is the failure the queue exists to stop.
 
 - The conversation itself — `handleInbound()` in `src/webhooks/meta.ts` is a stub.
   Cart, address capture and pincode collection live there.
-- WhatsApp templates must be submitted and approved before anything sends:
-  `payment_received`, `order_shipped`, plus order confirmation.
-  Post-payment messages fall outside the 24h window, so free-form text will not work.
+- WhatsApp templates: run `./scripts/create-templates.sh` once (needs
+  META_SYSTEM_USER_TOKEN and WABA_ID in .env). It submits order_confirmed,
+  payment_received, order_shipped and order_delivered for review. Nothing
+  sends until each is APPROVED, and post-payment messages fall outside the
+  24h window so free-form text will not work.
+- A payment method must be on the WhatsApp account. Without one, Meta allows
+  only customer-initiated conversations, so none of the above will send.
 - Weight and dimensions in the worker are hardcoded. Put real values per SKU.
 - COD: the flow inverts (no Razorpay; straight to Shiprocket with
   `payment_method: "COD"`).
