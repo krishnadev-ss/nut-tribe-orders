@@ -48,6 +48,43 @@ of vanishing.
 API directly; `bsp` routes through a provider (AiSensy / Wati / Interakt).
 Switching is one env var plus the vendor's paths in `src/services/messaging/bsp.ts`.
 
+## Deploying
+
+The service is two always-on processes plus Postgres and Redis. Any host that
+can run those works; the image is the same for both processes, only the command
+differs.
+
+```bash
+web:    node dist/index.js
+worker: node dist/queue/workers/index.js
+```
+
+**Requirements for any host**
+
+- Node 22 (or the Docker image), always-on - not serverless
+- Postgres and Redis
+- A stable HTTPS URL on port 443 (Razorpay accepts webhooks only on 80/443)
+
+**Self-hosted (VPS)**
+
+```bash
+cp .env.example .env            # fill in, set POSTGRES_PASSWORD
+docker compose -f docker-compose.prod.yml up -d --build
+docker compose -f docker-compose.prod.yml exec -T postgres \
+  psql -U postgres -d nuttribe < src/db/schema.sql
+```
+
+Put Caddy or nginx in front for TLS.
+
+**Railway / Render / Fly**
+
+Point at the repo, add Postgres and Redis, and create two services from the
+same image with the two commands above.
+
+**Will not work as-is:** Vercel, Netlify, or plain Lambda. They are serverless,
+so the queue worker cannot stay running - a payment arriving while Shiprocket
+is down would never be retried, which is the failure the queue exists to stop.
+
 ## Still to build
 
 - The conversation itself — `handleInbound()` in `src/webhooks/meta.ts` is a stub.

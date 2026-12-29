@@ -1,0 +1,40 @@
+# Self-hosted deployment: web + worker + postgres + redis on one box.
+# Put Caddy or nginx in front for TLS - Razorpay only accepts webhooks on 443.
+services:
+  web:
+    build: .
+    command: node dist/index.js
+    env_file: .env
+    environment:
+      DATABASE_URL: postgres://postgres:${POSTGRES_PASSWORD}@postgres:5432/nuttribe
+      REDIS_URL: redis://redis:6379
+    ports: ["3000:3000"]
+    depends_on: [postgres, redis]
+    restart: unless-stopped
+
+  worker:
+    build: .
+    command: node dist/queue/workers/index.js
+    env_file: .env
+    environment:
+      DATABASE_URL: postgres://postgres:${POSTGRES_PASSWORD}@postgres:5432/nuttribe
+      REDIS_URL: redis://redis:6379
+    depends_on: [postgres, redis]
+    restart: unless-stopped
+
+  postgres:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
+      POSTGRES_DB: nuttribe
+    volumes: ["pgdata:/var/lib/postgresql/data"]
+    restart: unless-stopped
+
+  redis:
+    image: redis:7-alpine
+    volumes: ["redisdata:/data"]
+    restart: unless-stopped
+
+volumes:
+  pgdata:
+  redisdata:
